@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lifestyle Photo Prompt Director — Fotorrealismo sem cara de IA</title>
+  <meta name="description" content="Transforme ideias simples em prompts técnicos com poros reais, luz crível e óptica profissional para Midjourney, Flux, SDXL e DALL·E." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            brand: '#FF5A00',
+            brandDark: '#E04F00',
+            ink: '#0F172A',
+            slatey: '#475569',
+            cream: '#FFF7ED',
+            ice: '#F8FAFC'
+          },
+          boxShadow: {
+            glow: '0 10px 30px rgba(255, 90, 0, 0.25)',
+            soft: '0 10px 40px rgba(15, 23, 42, 0.06)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; color: #0F172A; background: #FFFFFF; }
+    .font-display { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    /* progress */
+    #progressBar { position: fixed; top: 0; left: 0; height: 4px; width: 0%; background: #FF5A00; z-index: 100; box-shadow: 0 0 12px rgba(255,90,0,.6); transition: width .08s linear; }
+    /* reveal */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-4 { transition-delay: .4s; }
+    /* shimmer button */
+    .btn-shimmer { position: relative; overflow: hidden; }
+    .btn-shimmer::after {
+      content: ''; position: absolute; top: -50%; left: -30%; width: 40%; height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+      transform: skewX(-20deg); animation: shimmer 3.2s infinite;
+    }
+    @keyframes shimmer { 0% { left: -40%; } 40% { left: 130%; } 100% { left: 130%; } }
+    .btn-magnetic { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+    .btn-magnetic:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(255, 90, 0, 0.32); }
+    .btn-magnetic:active { transform: translateY(-1px) scale(0.99); }
+    /* cards */
+    .lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+    .lift:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(15,23,42,.10); border-color: rgba(255,90,0,.25); }
+    /* simulator */
+    .scenario-btn.active { background: #FF5A00; color: #fff; border-color: #FF5A00; box-shadow: 0 8px 24px rgba(255,90,0,.22); }
+    .type-cursor::after { content: '|'; color: #FF5A00; animation: blink .8s infinite; margin-left: 2px; }
+    @keyframes blink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
+    .fade-swap { animation: fadeSwap .45s ease; }
+    @keyframes fadeSwap { from { opacity: 0; transform: translateY(8px);} to { opacity:1; transform: translateY(0);} }
+    /* tabs compare */
+    .tab-btn.active { background: #FF5A00; color:#fff; border-color:#FF5A00; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeSwap .35s ease; }
+    /* faq */
+    .faq-item .faq-answer { max-height: 0; overflow: hidden; transition: max-height .35s ease, padding .35s ease; }
+    .faq-item.open .faq-answer { max-height: 260px; }
+    .faq-item .faq-icon { transition: transform .25s ease; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    /* decorative */
+    .hero-glow { background: radial-gradient(600px 400px at 70% 30%, rgba(255,90,0,.14), transparent 60%), radial-gradient(500px 300px at 20% 70%, rgba(255,90,0,.08), transparent 60%); }
+    .noise { background-image: radial-gradient(rgba(15,23,42,.03) 1px, transparent 1px); background-size: 22px 22px; }
+    @media (max-width: 640px){
+      .hero-title { font-size: 2.35rem !important; line-height: 1.08 !important; }
+    }
+  </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+  <div id="progressBar"></div>
+
+  <!-- Top bar -->
+  <div class="bg-ink text-white text-sm">
+    <div class="max-w-7xl mx-auto px-5 py-2.5 flex items-center justify-center gap-2 text-center">
+      <span class="inline-block w-2 h-2 rounded-full bg-brand animate-pulse"></span>
+      <span class="text-slate-200">Ativação imediata via PDF • Funciona no ChatGPT, Gemini e Claude</span>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur border-b border-slate-200/70">
+    <div class="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+      <a href="#topo" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center shadow-glow">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="text-white"><path d="M12 3l7 3v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-display font-800 text-[15px] text-ink tracking-tight">Lifestyle Photo</div>
+          <div class="font-display font-800 text-[15px] text-brand -mt-1 tracking-tight">Prompt Director</div>
+        </div>
+      </a>
+      <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+        <a href="#como-funciona" class="hover:text-brand transition">Como funciona</a>
+        <a href="#simulador" class="hover:text-brand transition">Teste ao vivo</a>
+        <a href="#oferta" class="hover:text-brand transition">Oferta</a>
+      </div>
+      <a href="#oferta" class="btn-magnetic btn-shimmer inline-flex items-center gap-2 bg-brand text-white font-semibold px-5 py-3 rounded-xl shadow-glow">
+        <span>Ativar agente</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="topo" class="relative hero-glow overflow-hidden">
+    <div class="absolute inset-0 noise opacity-60 pointer-events-none"></div>
+    <div class="max-w-7xl mx-auto px-5 pt-14 pb-16 md:pt-20 md:pb-20">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="reveal visible">
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-50 border border-orange-200 text-brand text-xs md:text-sm font-bold tracking-wide uppercase">
+            <span class="w-2 h-2 rounded-full bg-brand"></span>
+            Agente Especialista em Fotorrealismo • Ativação via PDF
+          </div>
+          <h1 class="hero-title font-display font-extrabold text-5xl md:text-6xl leading-[1.05] tracking-tight mt-6 text-ink">
+            Chega de Fotos com <span class="text-brand">Cara de Plástico.</span> Crie Imagens que Parecem Clicadas por uma Câmera Full-Frame de R$ 25 Mil.
+          </h1>
+          <p class="mt-6 text-lg md:text-xl text-slatey leading-relaxed max-w-2xl">
+            O <strong class="text-ink font-semibold">Lifestyle Photo Prompt Director</strong> transforma qualquer ideia simples em prompts técnicos com poros reais, iluminação de estúdio e óptica profissional — pronto para <span class="text-ink font-medium">Midjourney, Flux, SDXL e DALL·E</span>.
+          </p>
+          <div class="mt-8 flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+            <a href="#oferta" class="btn-magnetic btn-shimmer inline-flex items-center justify-center gap-3 bg-brand hover:bg-brandDark text-white font-bold px-8 py-4 rounded-2xl shadow-glow text-lg w-full sm:w-auto">
+              QUERO ATIVAR O AGENTE AGORA
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </a>
+            <div class="flex items-center gap-3 text-sm text-slate-600">
+              <div class="flex -space-x-2">
+                <span class="w-8 h-8 rounded-full bg-orange-100 border-2 border-white flex items-center justify-center text-brand text-xs font-bold">MJ</span>
+                <span class="w-8 h-8 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-slate-600 text-xs font-bold">Fx</span>
+                <span class="w-8 h-8 rounded-full bg-orange-50 border-2 border-white flex items-center justify-center text-brand text-xs font-bold">AI</span>
+              </div>
+              <span><strong class="text-ink">Acesso imediato</strong> em PDF</span>
+            </div>
+          </div>
+          <div class="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
+            <span class="flex items-center gap-2"><svg class="text-brand" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>8 blocos técnicos</span>
+            <span class="flex items-center gap-2"><svg class="text-brand" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Anti pele de plástico</span>
+            <span class="flex items-center gap-2"><svg class="text-brand" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Pronto para copiar</span>
+          </div>
+        </div>
+
+        <!-- Hero visual mock -->
+        <div class="reveal reveal-delay-2">
+          <div class="relative bg-white border border-slate-200 rounded-3xl shadow-soft p-5 md:p-6">
+            <div class="absolute -top-4 -right-2 md:-right-4 bg-ink text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-lg rotate-2">
+              <span class="text-orange-300">●</span> saída em segundos
+            </div>
+            <div class="flex items-center justify-between mb-4 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-400"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                <span class="w-3 h-3 rounded-full bg-green-400"></span>
+                <span class="ml-3 text-sm text-slate-500">Prompt Director — chat</span>
+              </div>
+              <span class="text-xs font-semibold px-3 py-1 rounded-full bg-orange-50 text-brand border border-orange-100">PDF ativo</span>
+            </div>
+            <div class="space-y-4">
+              <div class="bg-ice border border-slate-200 rounded-2xl p-4 max-w-[92%]">
+                <p class="text-xs font-bold text-slate-400 mb-2">VOCÊ</p>
+                <p class="text-slate-700">Quero uma foto de <span class="font-medium text-ink">mulher tomando café na varanda de manhã</span>, luz natural.</p>
+              </div>
+              <div class="bg-orange-50 border border-orange-100 rounded-2xl p-4 ml-auto max-w-[95%]">
+                <p class="text-xs font-bold text-brand mb-2">LIFESTYLE PHOTO PROMPT DIRECTOR</p>
+                <p class="text-sm text-slate-700 leading-relaxed font-mono"><span class="text-brand font-semibold">[PROMPT]</span> Woman in her 30s drinking coffee on a balcony at morning, 50mm f/2.0, soft window light, visible pores, real skin texture, candid lifestyle photo...</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <span class="text-[11px] px-2.5 py-1 rounded-full bg-white border border-orange-200 text-slate-600">+ negativo anti-CGI</span>
+                  <span class="text-[11px] px-2.5 py-1 rounded-full bg-white border border-orange-200 text-slate-600">+ 3 variações</span>
+                </div>
+              </div>
+            </div>
+            <div class="mt-5 flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-slate-400"><path d="M21 12.5 12.5 21a5 5 0 0 1-7.07-7.07l9.19-9.2a3.5 3.5 0 0 1 4.96 4.96l-9.2 9.2a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span class="text-sm text-slate-500">📄 Lifestyle_Photo_Prompt_Director.pdf anexado</span>
+              <span class="ml-auto w-2 h-2 rounded-full bg-green-500"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST STRIP -->
+  <section class="border-y border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-5 py-6 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+      <div class="reveal">
+        <p class="font-display font-extrabold text-2xl text-ink">8</p>
+        <p class="text-sm text-slatey mt-1">Blocos técnicos por prompt</p>
+      </div>
+      <div class="reveal reveal-delay-1">
+        <p class="font-display font-extrabold text-2xl text-ink">4</p>
+        <p class="text-sm text-slatey mt-1">Entregas prontas por comando</p>
+      </div>
+      <div class="reveal reveal-delay-2">
+        <p class="font-display font-extrabold text-2xl text-ink">100%</p>
+        <p class="text-sm text-slatey mt-1">Compatível com as principais IAs</p>
+      </div>
+      <div class="reveal reveal-delay-3">
+        <p class="font-display font-extrabold text-2xl text-ink">1 min</p>
+        <p class="text-sm text-slatey mt-1">Para ativar e gerar</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section id="como-funciona" class="py-20 md:py-24 bg-ice">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="max-w-3xl mx-auto text-center reveal">
+        <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">Como funciona</span>
+        <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">Ative em 3 passos simples.<br><span class="text-brand">Sem complicação.</span></h2>
+        <p class="mt-5 text-lg text-slatey">Você não precisa saber engenharia de prompt. O agente conduz a coleta e entrega tudo pronto para copiar.</p>
+      </div>
+      <div class="mt-14 grid md:grid-cols-3 gap-6">
+        <div class="reveal lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft">
+          <div class="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-brand mb-6">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v1a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="text-xs font-bold text-brand tracking-widest uppercase mb-2">Passo 1</div>
+          <h3 class="font-display font-bold text-2xl text-ink">Baixe o PDF oficial</h3>
+          <p class="mt-3 text-slatey leading-relaxed">Receba o arquivo do <strong class="text-ink">Lifestyle Photo Prompt Director</strong> com o sistema completo pronto para ativação.</p>
+        </div>
+        <div class="reveal reveal-delay-1 lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft">
+          <div class="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-brand mb-6">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M8 10h8M8 14h5M7 3h7l5 5v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <div class="text-xs font-bold text-brand tracking-widest uppercase mb-2">Passo 2</div>
+          <h3 class="font-display font-bold text-2xl text-ink">Suba no chat da sua IA</h3>
+          <p class="mt-3 text-slatey leading-relaxed">Anexe o PDF no <strong class="text-ink">ChatGPT, Gemini ou Claude</strong> e responda às perguntas rápidas: sujeito, cena, luz e estilo.</p>
+        </div>
+        <div class="reveal reveal-delay-2 lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft">
+          <div class="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-brand mb-6">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 12.5 11 14.5 15.5 9.5M12 3l7 3v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="text-xs font-bold text-brand tracking-widest uppercase mb-2">Passo 3</div>
+          <h3 class="font-display font-bold text-2xl text-ink">Copie e gere a foto</h3>
+          <p class="mt-3 text-slatey leading-relaxed">Receba em segundos o <strong class="text-ink">Prompt Principal, o Negativo e 3 Variações</strong> prontos para colar no seu gerador.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 BLOCOS -->
+  <section id="engenharia" class="py-20 md:py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="grid lg:grid-cols-2 gap-12 items-end">
+        <div class="reveal">
+          <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">A engenharia por trás</span>
+          <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">Não é "prompt bonito".<br>É <span class="text-brand">direção fotográfica.</span></h2>
+          <p class="mt-5 text-lg text-slatey leading-relaxed">O agente monta cada imagem com 8 blocos técnicos que eliminam o aspecto artificial e devolvem textura, profundidade e verdade à cena.</p>
+        </div>
+        <div class="reveal reveal-delay-1">
+          <div class="bg-cream border border-orange-100 rounded-2xl p-6">
+            <p class="text-sm font-semibold text-brand mb-2">O que isso muda na prática?</p>
+            <p class="text-slate-700 leading-relaxed">Em vez de pedir "foto bonita de mulher no café", você entrega à IA uma direção completa: lente, distância, luz, pele, imperfeições e atmosfera. <strong class="text-ink">O resultado deixa de parecer CGI.</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="reveal lift border border-slate-200 rounded-2xl p-6 bg-white">
+          <div class="w-12 h-12 rounded-xl bg-ink text-white flex items-center justify-center mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.7"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">Óptica real</h3>
+          <p class="mt-2 text-sm text-slatey leading-relaxed">35mm, 50mm f/2, 85mm f/1.8 — lente certa para cada intenção, com profundidade de campo crível.</p>
+        </div>
+        <div class="reveal reveal-delay-1 lift border border-slate-200 rounded-2xl p-6 bg-white">
+          <div class="w-12 h-12 rounded-xl bg-ink text-white flex items-center justify-center mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 7h18M7 12h10M10 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 3v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">Ângulos naturais</h3>
+          <p class="mt-2 text-sm text-slatey leading-relaxed">Eye-level, POV, over-the-shoulder e enquadramentos que parecem fotografia de verdade, não pose artificial.</p>
+        </div>
+        <div class="reveal reveal-delay-2 lift border border-slate-200 rounded-2xl p-6 bg-white">
+          <div class="w-12 h-12 rounded-xl bg-ink text-white flex items-center justify-center mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">Iluminação crível</h3>
+          <p class="mt-2 text-sm text-slatey leading-relaxed">Golden hour, soft window light, rim light — luz com direção, temperatura e sombra coerentes.</p>
+        </div>
+        <div class="reveal reveal-delay-3 lift border border-slate-200 rounded-2xl p-6 bg-white">
+          <div class="w-12 h-12 rounded-xl bg-brand text-white flex items-center justify-center mb-4 shadow-glow">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-4.4-7-10.2A4.8 4.8 0 0 1 12 8a4.8 4.8 0 0 1 7 2.8C19 16.6 12 21 12 21z" stroke="currentColor" stroke-width="1.7"/></svg>
+          </div>
+          <h3 class="font-display font-bold text-lg text-ink">Pele real</h3>
+          <p class="mt-2 text-sm text-slatey leading-relaxed">Visible pores, subsurface scattering, micro texturas e <strong class="text-ink">no airbrushing</strong>. Pele humana, não boneca.</p>
+        </div>
+      </div>
+
+      <div class="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="reveal lift border border-slate-200 rounded-2xl p-5 bg-ice">
+          <p class="text-xs font-bold text-brand uppercase tracking-wider mb-1">Bloco 05</p>
+          <p class="font-semibold text-ink">Sujeito & expressão</p>
+          <p class="text-sm text-slatey mt-1">Idade, gesto, emoção, naturalidade.</p>
+        </div>
+        <div class="reveal reveal-delay-1 lift border border-slate-200 rounded-2xl p-5 bg-ice">
+          <p class="text-xs font-bold text-brand uppercase tracking-wider mb-1">Bloco 06</p>
+          <p class="font-semibold text-ink">Ambiente & contexto</p>
+          <p class="text-sm text-slatey mt-1">Cenário vivido, objetos, profundidade.</p>
+        </div>
+        <div class="reveal reveal-delay-2 lift border border-slate-200 rounded-2xl p-5 bg-ice">
+          <p class="text-xs font-bold text-brand uppercase tracking-wider mb-1">Bloco 07</p>
+          <p class="font-semibold text-ink">Cor & tratamento</p>
+          <p class="text-sm text-slatey mt-1">Grão leve, contraste suave, cor de filme.</p>
+        </div>
+        <div class="reveal reveal-delay-3 lift border border-slate-200 rounded-2xl p-5 bg-ice">
+          <p class="text-xs font-bold text-brand uppercase tracking-wider mb-1">Bloco 08</p>
+          <p class="font-semibold text-ink">Negativo anti-CGI</p>
+          <p class="text-sm text-slatey mt-1">Bloqueia plástico, blur feio e artefatos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMULADOR INTERATIVO -->
+  <section id="simulador" class="py-20 md:py-24 bg-ink text-white overflow-hidden">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="grid lg:grid-cols-2 gap-10 items-start">
+        <div class="reveal">
+          <span class="inline-block text-orange-300 font-bold text-sm tracking-widest uppercase">Teste o agente agora</span>
+          <h2 class="font-display font-extrabold text-4xl md:text-5xl mt-4 leading-tight">Veja a diferença em <span class="text-brand">um clique.</span></h2>
+          <p class="mt-5 text-lg text-slate-300 leading-relaxed">Escolha um cenário e acompanhe o agente coletar as informações e entregar o pacote completo — exatamente como você vai receber no seu chat.</p>
+
+          <div class="mt-8 space-y-3">
+            <p class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Escolha um cenário</p>
+            <button class="scenario-btn active w-full text-left px-5 py-4 rounded-2xl border border-slate-700 bg-slate-800/60 hover:border-brand transition flex items-center gap-4" data-scenario="cafe">
+              <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl">☕</span>
+              <span>
+                <span class="block font-semibold text-white">Mulher tomando café na varanda</span>
+                <span class="block text-sm text-slate-400">Lifestyle, manhã, luz natural</span>
+              </span>
+            </button>
+            <button class="scenario-btn w-full text-left px-5 py-4 rounded-2xl border border-slate-700 bg-slate-800/60 hover:border-brand transition flex items-center gap-4" data-scenario="gym">
+              <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl">🏋️</span>
+              <span>
+                <span class="block font-semibold text-white">Homem treinando na academia</span>
+                <span class="block text-sm text-slate-400">Fitness, energia, luz dramática</span>
+              </span>
+            </button>
+            <button class="scenario-btn w-full text-left px-5 py-4 rounded-2xl border border-slate-700 bg-slate-800/60 hover:border-brand transition flex items-center gap-4" data-scenario="urban">
+              <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl">🏙️</span>
+              <span>
+                <span class="block font-semibold text-white">Retrato editorial urbano</span>
+                <span class="block text-sm text-slate-400">Moda, rua, golden hour</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="mt-8 flex items-center gap-4 text-sm text-slate-400">
+            <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>simulação ao vivo</div>
+            <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-brand"></span>saída pronta para copiar</div>
+          </div>
+        </div>
+
+        <div class="reveal reveal-delay-2">
+          <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 md:p-6 shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-700">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-red-400"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                <span class="w-3 h-3 rounded-full bg-green-400"></span>
+                <span class="ml-3 text-sm text-slate-400">agente simulando...</span>
+              </div>
+              <span id="simStatus" class="text-xs font-semibold px-3 py-1 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30">GERANDO</span>
+            </div>
+
+            <!-- coleta -->
+            <div class="mt-5 bg-slate-800/70 border border-slate-700 rounded-2xl p-4">
+              <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Coleta rápida do agente</p>
+              <div class="grid sm:grid-cols-2 gap-3 text-sm">
+                <div><span class="text-slate-500">Sujeito:</span> <span id="simSubject" class="text-slate-200"></span></div>
+                <div><span class="text-slate-500">Cena:</span> <span id="simScene" class="text-slate-200"></span></div>
+                <div><span class="text-slate-500">Luz:</span> <span id="simLight" class="text-slate-200"></span></div>
+                <div><span class="text-slate-500">Estilo:</span> <span id="simStyle" class="text-slate-200"></span></div>
+              </div>
+            </div>
+
+            <!-- output -->
+            <div id="simOutput" class="mt-5 space-y-4">
+              <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                <div class="flex items-center justify-between gap-3 mb-2">
+                  <p class="text-xs font-bold text-orange-300 uppercase tracking-wider">Prompt principal</p>
+                  <button id="copyPromptBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-brand hover:bg-brandDark text-white transition">Copiar prompt</button>
+                </div>
+                <p id="simPrompt" class="text-sm text-slate-200 leading-relaxed font-mono"></p>
+              </div>
+              <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                <p class="text-xs font-bold text-orange-300 uppercase tracking-wider mb-2">Prompt negativo (anti-CGI)</p>
+                <p id="simNegative" class="text-sm text-slate-300 leading-relaxed font-mono"></p>
+              </div>
+              <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                <p class="text-xs font-bold text-orange-300 uppercase tracking-wider mb-3">3 variações rápidas</p>
+                <ul id="simVariations" class="space-y-2 text-sm text-slate-200"></ul>
+              </div>
+            </div>
+            <p id="copyFeedback" class="mt-3 text-sm text-green-400 h-5"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARADOR -->
+  <section class="py-20 md:py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="max-w-3xl mx-auto text-center reveal">
+        <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">Comparação real</span>
+        <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">Prompt comum vs. <span class="text-brand">Lifestyle Director</span></h2>
+        <p class="mt-5 text-lg text-slatey">A diferença não é "mais texto". É direção técnica que a IA entende.</p>
+      </div>
+
+      <div class="mt-10 reveal">
+        <div class="flex justify-center mb-8">
+          <div class="inline-flex bg-ice border border-slate-200 rounded-2xl p-1.5 gap-1">
+            <button class="tab-btn active px-5 py-3 rounded-xl text-sm font-semibold border border-transparent transition" data-tab="compare-common">Prompt comum</button>
+            <button class="tab-btn px-5 py-3 rounded-xl text-sm font-semibold border border-transparent text-slate-600 transition" data-tab="compare-pro">Com Lifestyle Director</button>
+          </div>
+        </div>
+
+        <div class="max-w-5xl mx-auto">
+          <div id="compare-common" class="tab-pane active">
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="border border-red-200 bg-red-50/40 rounded-3xl p-7">
+                <div class="flex items-center gap-2 mb-4">
+                  <span class="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold">✕</span>
+                  <p class="font-display font-bold text-xl text-ink">O que a maioria escreve</p>
+                </div>
+                <div class="bg-white border border-red-100 rounded-2xl p-5 font-mono text-sm text-slate-700 leading-relaxed">
+                  "beautiful woman drinking coffee on balcony, morning light, realistic, 4k, high quality"
+                </div>
+                <ul class="mt-5 space-y-3 text-sm text-slate-700">
+                  <li class="flex gap-2"><span class="text-red-500 font-bold">•</span>Genérico demais: a IA inventa tudo.</li>
+                  <li class="flex gap-2"><span class="text-red-500 font-bold">•</span>Sem lente, sem ângulo, sem direção de pele.</li>
+                  <li class="flex gap-2"><span class="text-red-500 font-bold">•</span>Resultado comum: <strong>pele de plástico, cara de CGI</strong>.</li>
+                  <li class="flex gap-2"><span class="text-red-500 font-bold">•</span>"4k" não cria realismo — cria artefato.</li>
+                </ul>
+              </div>
+              <div class="border border-slate-200 bg-slate-50 rounded-3xl p-7 flex flex-col justify-center">
+                <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Resultado típico</p>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Textura de pele</span><span class="text-red-500 font-semibold">artificial</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-red-400 rounded-full" style="width:28%"></div></div>
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Iluminação coerente</span><span class="text-red-500 font-semibold">aleatória</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-red-400 rounded-full" style="width:35%"></div></div>
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Sensação fotográfica</span><span class="text-red-500 font-semibold">baixa</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-red-400 rounded-full" style="width:22%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="compare-pro" class="tab-pane">
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="border border-orange-200 bg-orange-50/50 rounded-3xl p-7">
+                <div class="flex items-center gap-2 mb-4">
+                  <span class="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center font-bold">✓</span>
+                  <p class="font-display font-bold text-xl text-ink">Fórmula de 8 blocos do agente</p>
+                </div>
+                <div class="bg-white border border-orange-100 rounded-2xl p-5 font-mono text-sm text-slate-700 leading-relaxed">
+                  "Woman in her 30s drinking coffee on a sunlit balcony, relaxed candid smile, shot on 50mm f/2.0 at eye level, soft natural window light with gentle rim light, visible pores and natural skin texture, subtle film grain, shallow depth of field, authentic lifestyle editorial photography..."
+                </div>
+                <ul class="mt-5 space-y-3 text-sm text-slate-700">
+                  <li class="flex gap-2"><span class="text-brand font-bold">•</span>Sujeito, ação e emoção definidos.</li>
+                  <li class="flex gap-2"><span class="text-brand font-bold">•</span>Óptica + ângulo + luz com intenção.</li>
+                  <li class="flex gap-2"><span class="text-brand font-bold">•</span>Pele real: poros, textura, sem airbrush.</li>
+                  <li class="flex gap-2"><span class="text-brand font-bold">•</span>Negativo anti-CGI bloqueia o "plástico".</li>
+                </ul>
+              </div>
+              <div class="border border-orange-100 bg-white rounded-3xl p-7 flex flex-col justify-center shadow-soft">
+                <p class="text-sm font-bold text-brand uppercase tracking-wider mb-4">Resultado direcionado</p>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Textura de pele</span><span class="text-green-600 font-semibold">humana</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-brand rounded-full" style="width:92%"></div></div>
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Iluminação coerente</span><span class="text-green-600 font-semibold">direcionada</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-brand rounded-full" style="width:90%"></div></div>
+                  <div class="flex items-center justify-between text-sm"><span class="text-slate-600">Sensação fotográfica</span><span class="text-green-600 font-semibold">full-frame</span></div>
+                  <div class="h-2 bg-slate-200 rounded-full"><div class="h-2 bg-brand rounded-full" style="width:95%"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- O QUE RECEBE -->
+  <section class="py-20 md:py-24 bg-cream">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="max-w-3xl mx-auto text-center reveal">
+        <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">Entrega completa</span>
+        <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">O que você recebe em <span class="text-brand">cada comando</span></h2>
+        <p class="mt-5 text-lg text-slatey">Nada de resposta solta. O agente entrega um pacote pronto para produção.</p>
+      </div>
+
+      <div class="mt-14 grid md:grid-cols-2 gap-6">
+        <div class="reveal lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft flex gap-5">
+          <div class="w-12 h-12 shrink-0 rounded-2xl bg-brand text-white font-display font-extrabold flex items-center justify-center">1</div>
+          <div>
+            <h3 class="font-display font-bold text-xl text-ink">Prompt Principal Universal</h3>
+            <p class="mt-2 text-slatey leading-relaxed">Uma linha coesa, densa e técnica, pronta para colar no Midjourney, Flux, SDXL ou DALL·E sem adaptação.</p>
+          </div>
+        </div>
+        <div class="reveal reveal-delay-1 lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft flex gap-5">
+          <div class="w-12 h-12 shrink-0 rounded-2xl bg-brand text-white font-display font-extrabold flex items-center justify-center">2</div>
+          <div>
+            <h3 class="font-display font-bold text-xl text-ink">Prompt Negativo Anti-CGI</h3>
+            <p class="mt-2 text-slatey leading-relaxed">Bloqueia pele de plástico, borrado estranho, dedos tortos, excesso de brilho e cara de render 3D.</p>
+          </div>
+        </div>
+        <div class="reveal reveal-delay-2 lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft flex gap-5">
+          <div class="w-12 h-12 shrink-0 rounded-2xl bg-brand text-white font-display font-extrabold flex items-center justify-center">3</div>
+          <div>
+            <h3 class="font-display font-bold text-xl text-ink">3 Variações Rápidas</h3>
+            <p class="mt-2 text-slatey leading-relaxed">Mesma ideia, resultados diferentes: muda lente, luz ou enquadramento para você escolher a melhor versão.</p>
+          </div>
+        </div>
+        <div class="reveal reveal-delay-3 lift bg-white border border-slate-200 rounded-3xl p-8 shadow-soft flex gap-5">
+          <div class="w-12 h-12 shrink-0 rounded-2xl bg-brand text-white font-display font-extrabold flex items-center justify-center">4</div>
+          <div>
+            <h3 class="font-display font-bold text-xl text-ink">Ajuste Editorial vs. Candid</h3>
+            <p class="mt-2 text-slatey leading-relaxed">Uma linha de ajuste para alternar entre look de campanha editorial ou momento espontâneo natural.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFERTA / CHECKOUT -->
+  <section id="oferta" class="py-20 md:py-24 bg-white">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="reveal">
+          <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">Oferta especial</span>
+          <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">Ative o diretor que faltava para suas <span class="text-brand">fotos lifestyle.</span></h2>
+          <p class="mt-5 text-lg text-slatey leading-relaxed">Pare de depender da sorte. Use um agente que pensa como diretor de fotografia e entrega o prompt certo na primeira tentativa.</p>
+          <div class="mt-8 space-y-4">
+            <div class="flex gap-3 items-start">
+              <span class="mt-1 w-6 h-6 rounded-full bg-orange-100 text-brand flex items-center justify-center shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <p class="text-slate-700"><strong class="text-ink">Menos tentativa e erro.</strong> Gere imagens usáveis mais rápido.</p>
+            </div>
+            <div class="flex gap-3 items-start">
+              <span class="mt-1 w-6 h-6 rounded-full bg-orange-100 text-brand flex items-center justify-center shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <p class="text-slate-700"><strong class="text-ink">Consistência visual.</strong> O mesmo padrão de qualidade em toda cena.</p>
+            </div>
+            <div class="flex gap-3 items-start">
+              <span class="mt-1 w-6 h-6 rounded-full bg-orange-100 text-brand flex items-center justify-center shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+              <p class="text-slate-700"><strong class="text-ink">Funciona na IA que você já usa.</strong> ChatGPT, Gemini, Claude e geradores de imagem.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="reveal reveal-delay-2">
+          <div class="relative bg-white border-2 border-brand rounded-3xl p-8 md:p-10 shadow-glow">
+            <div class="absolute -top-4 left-8 bg-brand text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg">ACESSO IMEDIATO</div>
+            <p class="text-sm font-bold text-slate-500 tracking-widest uppercase mt-2">Lifestyle Photo Prompt Director</p>
+            <div class="mt-4 flex items-end gap-3">
+              <span class="font-display font-extrabold text-5xl text-ink">PDF</span>
+              <span class="text-slate-500 mb-2">+ ativação em 1 minuto</span>
+            </div>
+            <div class="mt-8 space-y-4">
+              <div class="flex items-center gap-3 text-slate-700">
+                <svg class="text-brand shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span><strong class="text-ink">PDF Oficial do Agente</strong> (sistema completo de 8 blocos)</span>
+              </div>
+              <div class="flex items-center gap-3 text-slate-700">
+                <svg class="text-brand shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span><strong class="text-ink">Guia de Ativação Rápida</strong> (ChatGPT, Gemini, Claude)</span>
+              </div>
+              <div class="flex items-center gap-3 text-slate-700">
+                <svg class="text-brand shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span><strong class="text-ink">Prompt Principal + Negativo + 3 Variações</strong> por comando</span>
+              </div>
+              <div class="flex items-center gap-3 text-slate-700">
+                <svg class="text-brand shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 10 17l9-10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span><strong class="text-ink">Atualizações do agente</strong> incluídas</span>
+              </div>
+            </div>
+
+            <button id="buyBtn" class="btn-magnetic btn-shimmer mt-8 w-full bg-brand hover:bg-brandDark text-white font-extrabold text-lg px-8 py-5 rounded-2xl shadow-glow flex items-center justify-center gap-3">
+              QUERO ATIVAR O AGENTE AGORA
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-slate-500">
+              <span class="flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-green-600"><path d="M12 3l7 3v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.7"/><path d="m9 12 2 2 4-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                Garantia incondicional de 7 dias
+              </span>
+              <span class="flex items-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-brand"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                Acesso imediato
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="py-20 md:py-24 bg-ice">
+    <div class="max-w-4xl mx-auto px-5">
+      <div class="text-center reveal">
+        <span class="inline-block text-brand font-bold text-sm tracking-widest uppercase">Perguntas frequentes</span>
+        <h2 class="font-display font-extrabold text-4xl md:text-5xl text-ink mt-4 leading-tight">Dúvidas rápidas, <span class="text-brand">respostas diretas.</span></h2>
+      </div>
+
+      <div class="mt-12 space-y-4 reveal">
+        <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button class="faq-toggle w-full text-left px-6 py-5 flex items-center justify-between gap-4">
+            <span class="font-semibold text-ink text-lg">Funciona no ChatGPT gratuito?</span>
+            <span class="faq-icon w-9 h-9 rounded-full bg-orange-50 text-brand flex items-center justify-center shrink-0 text-xl font-bold">+</span>
+          </button>
+          <div class="faq-answer px-6 pb-0">
+            <p class="pb-6 text-slatey leading-relaxed">Sim. Você pode usar o PDF no ChatGPT gratuito para ativar o agente e gerar os prompts. Se sua conta permitir anexar arquivos, o fluxo fica ainda mais rápido — e você também pode colar as instruções quando necessário.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button class="faq-toggle w-full text-left px-6 py-5 flex items-center justify-between gap-4">
+            <span class="font-semibold text-ink text-lg">Funciona no Gemini e no Claude?</span>
+            <span class="faq-icon w-9 h-9 rounded-full bg-orange-50 text-brand flex items-center justify-center shrink-0 text-xl font-bold">+</span>
+          </button>
+          <div class="faq-answer px-6 pb-0">
+            <p class="pb-6 text-slatey leading-relaxed">Funciona. O agente foi pensado para ser universal: você sobe o PDF (ou cola as instruções) no Gemini ou no Claude e ele conduz a mesma coleta e entrega o mesmo pacote de prompts.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button class="faq-toggle w-full text-left px-6 py-5 flex items-center justify-between gap-4">
+            <span class="font-semibold text-ink text-lg">Preciso saber inglês para usar?</span>
+            <span class="faq-icon w-9 h-9 rounded-full bg-orange-50 text-brand flex items-center justify-center shrink-0 text-xl font-bold">+</span>
+          </button>
+          <div class="faq-answer px-6 pb-0">
+            <p class="pb-6 text-slatey leading-relaxed">Não. Você conversa com o agente em português. Ele faz as perguntas em português e entrega o prompt técnico pronto (no formato ideal para os geradores de imagem) para você só copiar e usar.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button class="faq-toggle w-full text-left px-6 py-5 flex items-center justify-between gap-4">
+            <span class="font-semibold text-ink text-lg">Serve para Midjourney, Flux, SDXL e DALL·E?</span>
+            <span class="faq-icon w-9 h-9 rounded-full bg-orange-50 text-brand flex items-center justify-center shrink-0 text-xl font-bold">+</span>
+          </button>
+          <div class="faq-answer px-6 pb-0">
+            <p class="pb-6 text-slatey leading-relaxed">Sim. O Prompt Principal é escrito em formato universal, com blocos de lente, luz, composição e textura que funcionam bem nos principais geradores. Você também recebe variações para adaptar ao seu estilo.</p>
+          </div>
+        </div>
+
+        <div class="faq-item bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <button class="faq-toggle w-full text-left px-6 py-5 flex items-center justify-between gap-4">
+            <span class="font-semibold text-ink text-lg">Como eu recebo o PDF e começo?</span>
+            <span class="faq-icon w-9 h-9 rounded-full bg-orange-50 text-brand flex items-center justify-center shrink-0 text-xl font-bold">+</span>
+          </button>
+          <div class="faq-answer px-6 pb-0">
+            <p class="pb-6 text-slatey leading-relaxed">O acesso é imediato: você recebe o PDF oficial, abre seu chat de IA favorito, anexa o arquivo e escreve “ativar agente”. Em menos de 1 minuto você já está gerando seu primeiro prompt.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 text-center reveal">
+        <a href="#oferta" class="btn-magnetic btn-shimmer inline-flex items-center justify-center gap-3 bg-brand hover:bg-brandDark text-white font-bold px-8 py-4 rounded-2xl shadow-glow text-lg">
+          QUERO CRIAR FOTOS REALISTAS AGORA
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </a>
+        <p class="mt-4 text-sm text-slate-500">Acesso imediato em PDF • Garantia de 7 dias</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-12">
+    <div class="max-w-7xl mx-auto px-5">
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+        <div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand flex items-center justify-center shadow-glow">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="text-white"><path d="M12 3l7 3v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2.5" stroke="currentColor" stroke-width="1.8"/></svg>
+            </div>
+            <div>
+              <p class="font-display font-extrabold text-ink text-lg leading-tight">Lifestyle Photo Prompt Director</p>
+              <p class="text-sm text-slate-500">Direção fotográfica para IA generativa</p>
+            </div>
+          </div>
+          <p class="mt-4 text-sm text-slate-500 max-w-xl leading-relaxed">Aviso de uso ético: utilize o agente para criar imagens de forma responsável, respeitando direitos de imagem, privacidade, consentimento e as políticas das plataformas utilizadas.</p>
+        </div>
+        <div class="text-sm text-slate-500">
+          <p>© 2026 Lifestyle Photo Prompt Director.</p>
+          <p class="mt-1">Todos os direitos reservados.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Progress bar
+    const progressBar = document.getElementById('progressBar');
+    function updateProgress() {
+      const h = document.documentElement;
+      const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+      progressBar.style.width = scrolled + '%';
+    }
+    document.addEventListener('scroll', updateProgress, { passive: true });
+    updateProgress();
+
+    // Scroll reveal
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObserver.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // Simulator data
+    const scenarios = {
+      cafe: {
+        subject: 'Mulher, 30 anos, sorriso relaxado',
+        scene: 'Varanda ensolarada, manhã, café na mão',
+        light: 'Soft window light + rim light suave',
+        style: 'Lifestyle editorial candid, foto real',
+        prompt: 'Woman in her early 30s drinking coffee on a sunlit apartment balcony in the morning, relaxed candid smile, natural posture, wearing a light linen shirt, shot on a 50mm f/2.0 lens at eye level, shallow depth of field, soft natural window light with gentle warm rim light, visible pores and natural skin texture, subtle freckles, slight flyaway hair, realistic color grading with soft film grain, authentic lifestyle editorial photography, high detail, full-frame DSLR look',
+        negative: 'plastic skin, airbrushed, over-smoothed face, waxy texture, CGI, 3d render, cartoon, anime, blurry, deformed hands, extra fingers, harsh flash, oversaturated, HDR look, watermark, text, logo',
+        variations: [
+          'Variação 1 (lente): trocar para 85mm f/1.8, close médio no rosto e na xícara, fundo mais comprimido.',
+          'Variação 2 (luz): golden hour lateral, sombras mais longas e tom quente cinematográfico.',
+          'Variação 3 (enquadramento): over-the-shoulder mostrando a cidade ao fundo, sensação espontânea.'
+        ]
+      },
+      gym: {
+        subject: 'Homem, 28 anos, foco e energia',
+        scene: 'Academia, treino de força, halteres',
+        light: 'Luz lateral dramática + contraste limpo',
+        style: 'Fitness lifestyle realista, sem pose fake',
+        prompt: 'Athletic man in his late 20s lifting dumbbells in a modern gym, focused expression with natural effort, candid mid-rep moment, wearing a fitted dark training tee, shot on a 35mm f/2 lens at chest level, dynamic composition, dramatic side lighting with soft fill, visible pores and realistic skin texture, light sweat sheen, subtle motion realism, matte color grading with gentle contrast, authentic fitness lifestyle photography, full-frame DSLR realism',
+        negative: 'plastic skin, oily waxy face, over-retouched, fake muscles, CGI, 3d render, cartoon, blurry face, deformed anatomy, extra limbs, neon oversaturation, watermark, text',
+        variations: [
+          'Variação 1 (lente): 85mm f/1.8 isolando expressão e suor real, fundo desfocado.',
+          'Variação 2 (luz): luz de topo mais dura estilo editorial fitness, sombras marcadas.',
+          'Variação 3 (enquadramento): POV / ângulo baixo para transmitir força e presença.'
+        ]
+      },
+      urban: {
+        subject: 'Mulher, 25 anos, atitude editorial',
+        scene: 'Rua urbana, calçada, fim de tarde',
+        light: 'Golden hour + rim light na silhueta',
+        style: 'Retrato editorial urbano, natural',
+        prompt: 'Stylish woman in her mid 20s standing on a city sidewalk at golden hour, confident natural expression, subtle candid movement adjusting her jacket, shot on an 85mm f/1.8 lens at eye level, creamy bokeh city background, warm golden hour backlight with soft rim light on hair, visible pores and natural skin texture, minimal makeup realism, soft film grain, cinematic yet authentic urban editorial photography, full-frame DSLR look',
+        negative: 'plastic skin, beauty filter, airbrushed, CGI, 3d render, mannequin face, stiff pose, blurry eyes, deformed hands, blown highlights, oversharpened, watermark, text',
+        variations: [
+          'Variação 1 (lente): 50mm f/2 para mostrar mais do ambiente urbano e contexto de moda.',
+          'Variação 2 (luz): luz de vitrine/neon suave após o pôr do sol, clima moody.',
+          'Variação 3 (enquadramento): plano americano caminhando, movimento natural no cabelo e roupa.'
+        ]
+      }
+    };
+
+    let currentScenario = 'cafe';
+    const simSubject = document.getElementById('simSubject');
+    const simScene = document.getElementById('simScene');
+    const simLight = document.getElementById('simLight');
+    const simStyle = document.getElementById('simStyle');
+    const simPrompt = document.getElementById('simPrompt');
+    const simNegative = document.getElementById('simNegative');
+    const simVariations = document.getElementById('simVariations');
+    const simOutput = document.getElementById('simOutput');
+    const simStatus = document.getElementById('simStatus');
+    const copyBtn = document.getElementById('copyPromptBtn');
+    const copyFeedback = document.getElementById('copyFeedback');
+
+    function typeText(el, text, speed=10) {
+      el.textContent = '';
+      el.classList.add('type-cursor');
+      let i = 0;
+      const timer = setInterval(() => {
+        el.textContent += text.charAt(i);
+        i++;
+        if (i >= text.length) { clearInterval(timer); el.classList.remove('type-cursor'); }
+      }, speed);
+      return timer;
+    }
+    let typingTimer = null;
+
+    function renderScenario(key) {
+      currentScenario = key;
+      const s = scenarios[key];
+      simStatus.textContent = 'GERANDO';
+      simStatus.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30';
+      simSubject.textContent = s.subject;
+      simScene.textContent = s.scene;
+      simLight.textContent = s.light;
+      simStyle.textContent = s.style;
+      simNegative.textContent = s.negative;
+      simVariations.innerHTML = s.variations.map(v => `<li class="flex gap-2"><span class="text-brand mt-0.5">▸</span><span>${v}</span></li>`).join('');
+      simOutput.classList.remove('fade-swap');
+      void simOutput.offsetWidth;
+      simOutput.classList.add('fade-swap');
+      if (typingTimer) clearInterval(typingTimer);
+      typingTimer = typeText(simPrompt, s.prompt, 8);
+      setTimeout(() => {
+        if (currentScenario === key) {
+          simStatus.textContent = 'PRONTO';
+          simStatus.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-green-500/15 text-green-300 border border-green-500/30';
+        }
+      }, Math.min(2600, s.prompt.length * 8 + 200));
+      copyFeedback.textContent = '';
+      copyBtn.textContent = 'Copiar prompt';
+    }
+
+    document.querySelectorAll('.scenario-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderScenario(btn.dataset.scenario);
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = scenarios[currentScenario].prompt;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      copyBtn.textContent = '✓ Copiado!';
+      copyFeedback.textContent = 'Prompt principal copiado para a área de transferência.';
+      setTimeout(() => { copyBtn.textContent = 'Copiar prompt'; copyFeedback.textContent = ''; }, 2200);
+    });
+
+    renderScenario('cafe');
+
+    // Compare tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // FAQ accordion
+    document.querySelectorAll('.faq-toggle').forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const item = toggle.closest('.faq-item');
+        const wasOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+        if (!wasOpen) item.classList.add('open');
+      });
+    });
+    // open first FAQ
+    const firstFaq = document.querySelector('.faq-item');
+    if (firstFaq) firstFaq.classList.add('open');
+
+    // Buy button demo
+    document.getElementById('buyBtn').addEventListener('click', () => {
+      const btn = document.getElementById('buyBtn');
+      const original = btn.innerHTML;
+      btn.innerHTML = '✓ Acesso imediato via PDF — pronto para ativar';
+      btn.style.background = '#16a34a';
+      setTimeout(() => { btn.innerHTML = original; btn.style.background = ''; }, 2600);
+    });
+
+    // Magnetic hover (subtle) for buttons
+    document.querySelectorAll('.btn-magnetic').forEach(btn => {
+      btn.addEventListener('mousemove', (e) => {
+        const r = btn.getBoundingClientRect();
+        const x = (e.clientX - r.left - r.width/2) / 18;
+        const y = (e.clientY - r.top - r.height/2) / 18;
+        btn.style.transform = `translate(${x}px, ${y-3}px)`;
+      });
+      btn.addEventListener('mouseleave', () => { btn.style.transform = ''; });
+    });
+  </script>
+</body>
+</html>
